@@ -3,6 +3,7 @@ import { CodeBlock, CodeBlockHeader } from "@/components/ai-elements/code-block.
 import { useZCodeStoreWithDefault } from "@/store/StoreProvider.js";
 import { DEFAULT_CODE_PREVIEW_SETTINGS } from "@/lib/codePreviewSettings.js";
 import { resolveTheme, type Theme } from "@/useTheme.js";
+import { Input } from "@/components/ui/input.js";
 import { Checkbox } from "@/components/ui/checkbox.js";
 import { XIcon, TriangleAlertIcon, FolderIcon, SquareTerminalIcon, GlobeIcon } from "lucide-react";
 import {
@@ -106,13 +107,17 @@ export function ConfirmDialogHost() {
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Enter") {
+      if (event.key !== "Enter" || event.isComposing) {
         return;
       }
 
       // 复选框及代码操作保留按钮的键盘语义，避免复制 JSON 的 Enter 同时提交信任。
       if (
-        (displayedRequest?.checkbox || displayedRequest?.codeBlock) &&
+        (displayedRequest?.checkbox ||
+          displayedRequest?.codeBlock ||
+          (displayedRequest?.textFields &&
+            event.target instanceof HTMLElement &&
+            event.target.closest("button"))) &&
         event.target instanceof HTMLElement &&
         event.target.closest("button,input")
       )
@@ -288,6 +293,13 @@ export function ConfirmDialogHost() {
             </DialogDescription>
           ) : null}
         </DialogHeader>
+        {open &&
+          displayedRequest?.textFields?.map((field) => (
+            <label key={field.label} className="grid gap-1 text-ui-base">
+              {field.label}
+              <Input onChange={(event) => field.onChange(event.currentTarget.value)} />
+            </label>
+          ))}
         {displayedRequest?.codeBlock ? (
           <CodeBlock
             {...displayedRequest.codeBlock}

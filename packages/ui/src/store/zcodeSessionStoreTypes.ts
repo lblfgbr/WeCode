@@ -165,6 +165,7 @@ export interface WorkspaceZCodeUIState {
   /** 未提交草稿的项目选择；已提交归属只在 Host。 */
   draftProjectId?: string | null;
   /** 未提交任务的分组意图；无文字时仅保留在当前 Renderer 内存。 */
+  draftTaskTitle?: string;
   draftTaskGroupId?: string | null;
   /**
    * 草稿开启了"在新 worktree 中运行"（docs/git/worktree.md §3.2）；ref 为 null 表示当前 HEAD。
@@ -310,6 +311,7 @@ export interface ZCodeSessionStoreState {
     options?: {
       projectId?: string | null;
       taskGroupId?: string | null;
+      taskTitle?: string;
       createSource?: SessionCreateSource;
     },
   ) => void;

@@ -562,6 +562,7 @@ export function createWorkspaceSlice(set: SetFn) {
       options?: {
         projectId?: string | null;
         taskGroupId?: string | null;
+        taskTitle?: string;
         createSource?: SessionCreateSource;
       },
     ) => {
@@ -616,6 +617,7 @@ export function createWorkspaceSlice(set: SetFn) {
               composerInitialization: undefined,
               draftProjectId: options?.projectId,
               draftTaskGroupId: options?.taskGroupId,
+              draftTaskTitle: options?.taskTitle,
               // 新草稿默认在本地运行，也不再展示之前的 worktree 创建记录（§3.2）。
               draftWorktree: null,
               draftWorktreeCreationId: null,

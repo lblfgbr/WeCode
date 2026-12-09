@@ -16,6 +16,7 @@ import type {
   CreateTaskRequest,
   RemoteConnectionOpenPreference,
 } from "@/app-shell/types.js";
+import { useConfirmDialogStore } from "@/store/confirmDialogStore.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { reportAppTelemetryEvent } from "@/lib/appTelemetry.js";
 import { resolveLogoutProviderFamilyDomain } from "@/lib/providerFamilyDomainSettings.js";
@@ -219,6 +220,7 @@ export function useRootWorkspaceActions({
         .startDraft(workspacePath, options?.provider, workspaceIdentity, {
           projectId,
           taskGroupId,
+          taskTitle: options?.taskTitle,
         });
       if (options?.initialComposerDraft) {
         stageV4ComposerDraftAttachments(
@@ -255,6 +257,7 @@ export function useRootWorkspaceActions({
 
   const startNewTaskFromActiveWorkspace = useCallback(
     async (source: string, request?: CreateTaskRequest) => {
+      if (useConfirmDialogStore.getState().pendingRequest?.testId === "new-task-details") return;
       const openRemoteProjectWorkspace = remoteProjectOpener.current;
       const sequence = ++navigationSequence.current;
       const originTab = tabStoreApi.getState().activeTabId;
@@ -280,6 +283,33 @@ export function useRootWorkspaceActions({
       try {
         // 在第一次 await 前捕获活动任务/草稿；快捷键和侧栏新建共用同一组织意图。
         const requestOptions = typeof request === "string" ? { provider: request } : { ...request };
+        if (!requestOptions.initialPrompt && !requestOptions.initialComposerDraft) {
+          let name = "";
+          let ticket = "";
+          const confirmed = await requestConfirmation({
+            testId: "new-task-details",
+            showKeyboardHints: false,
+            title: intl.formatMessage({ id: "project.createTask" }),
+            confirmLabel: intl.formatMessage({ id: "newTask.start" }),
+            textFields: [
+              {
+                label: intl.formatMessage({ id: "newTask.name" }),
+                onChange: (value) => {
+                  name = value.trim();
+                },
+              },
+              {
+                label: intl.formatMessage({ id: "newTask.ticket" }),
+                onChange: (value) => {
+                  ticket = value.trim();
+                },
+              },
+            ],
+          });
+          if (!confirmed || !isCurrent()) return;
+          requestOptions.taskTitle =
+            [ticket && `[${ticket}]`, name].filter(Boolean).join(" ") || undefined;
+        }
         if (
           requestOptions.taskGroupId === undefined &&
           requestOptions.projectId === undefined &&
@@ -446,6 +476,7 @@ export function useRootWorkspaceActions({
     },
     [
       services.projectService,
+      requestConfirmation,
       intl,
       composerClientNamespace,
       activeWorkspacePath,
