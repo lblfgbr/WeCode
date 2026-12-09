@@ -212,6 +212,12 @@ test(
           } else {
             await page.keyboard.press("Control+n");
           }
+          const dialog = page.getByTestId("new-task-details");
+          await dialog.waitFor({ state: "visible" });
+          assert.equal(await dialog.getByRole("textbox").count(), 2);
+          assert.equal(await dialog.getByRole("textbox").nth(0).inputValue(), "");
+          assert.equal(await dialog.getByRole("textbox").nth(1).inputValue(), "");
+          await dialog.getByRole("button", { name: /^(开始任务|Start task)$/ }).click();
           await page
             .locator('[data-session-id="draft"]')
             .waitFor({ state: "visible", timeout: 15_000 });

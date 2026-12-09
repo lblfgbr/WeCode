@@ -38,6 +38,7 @@ export interface ConfirmDialogRequest {
   requiredAcknowledgement?: boolean;
   showKeyboardHints?: boolean;
   compact?: boolean;
+  textFields?: { label: string; onChange: (value: string) => void }[];
   checkbox?: { label: string; onCheckedChange: (checked: boolean) => void };
 }
 

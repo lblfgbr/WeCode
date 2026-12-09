@@ -2193,6 +2193,9 @@ export function SessionPane({
       taskGroupId?: string | null,
     ) => {
       if (messageId) reportDraftCreated(createdSessionId, createSource ?? "session", messageId);
+      const taskTitle = useZCodeSessionStore
+        .getState()
+        .getWorkspaceState(workspacePath, workspaceIdentity).draftTaskTitle;
       let cancelGroupReveal: (() => void) | undefined;
       let groupPlacementFailed = false;
       const commit = () => {
@@ -2203,6 +2206,16 @@ export function SessionPane({
         // 因而把数小时闲置时间误记为 total/react。创建边界先标记本 pane 的首次绑定；离开后
         // 再次显式打开同一 Session 时标记会清除，恢复正常的已有 Session 打开测量。
         newlyCreatedSessionIdRef.current = createdSessionId;
+        if (taskTitle) {
+          void zcodeTaskService
+            .renameTask({
+              workspacePath,
+              workspaceIdentity,
+              taskId: createdSessionId,
+              title: taskTitle,
+            })
+            .catch(() => toast(intl.formatMessage({ id: "taskList.renameFailed" })));
+        }
         onSessionCreated?.(createdSessionId, "draft-promotion");
         cancelGroupReveal = revealTask?.(
           { taskId: createdSessionId, workspacePath, workspaceIdentity },
@@ -2265,6 +2278,7 @@ export function SessionPane({
     },
     [
       commitCreatedTask,
+      zcodeTaskService,
       baseWorkspaceServices.taskGroupService,
       refreshTaskGroups,
       revealTask,
@@ -5581,11 +5595,14 @@ export function SessionPane({
         "stop",
         foregroundExecutionId ? { expectedForegroundExecutionId: foregroundExecutionId } : {},
         sessionId,
-      ).then((ack) => {
-        if (ack.status !== "accepted" && ack.status !== "duplicate") revokeIntent?.();
-      }, (error) => {
-        logger.lifecycle.warn(`[v4-pane] stop 失败: ${String(error)}`);
-      });
+      ).then(
+        (ack) => {
+          if (ack.status !== "accepted" && ack.status !== "duplicate") revokeIntent?.();
+        },
+        (error) => {
+          logger.lifecycle.warn(`[v4-pane] stop 失败: ${String(error)}`);
+        },
+      );
     },
     [conversationTelemetry, dispatchCommand, sessionId],
   );
